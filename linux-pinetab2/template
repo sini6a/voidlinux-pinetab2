@@ -1,21 +1,21 @@
-# Template file for 'linux6.12'
+# Template file for 'linux7.3'
 pkgname=linux-pinetab2
-version=6.12.13
+version=7.3.9
 revision=1
 short_desc="Linux kernel and modules (${version%.*} series)"
 maintainer="Duncaen <duncaen@voidlinux.org>"
 license="GPL-2.0-only"
 homepage="https://www.kernel.org"
 distfiles="${KERNEL_SITE}/kernel/v${version%%.*}.x/linux-${version%.*}.tar.xz"
-patches="patches/danctnix2.patch"
+patches="patches/danctnix1.patch"
 
 if [ "${version##*.}" != 0 ]; then
 	distfiles+=" ${KERNEL_SITE}/kernel/v${version%%.*}.x/patch-${version}.xz"
 	skip_extraction="patch-${version}.xz"
 fi
 
-checksum="b1a2562be56e42afb3f8489d4c2a7ac472ac23098f1ef1c1e40da601f54625eb
- c2e499626215976b6548e48a633c2d28469751e0dd2109e4c1ae6d6055406fc6"
+checksum="87363c24f10e06321eb362765521094e94471f6bff8bce2d6b3e40f39f004953
+ de88e42186c6c93eef0a79ee6893fd3516c1094664be347a7cc04c323c66914c"
 python_version=3
 
 # XXX Restrict archs until a proper <arch>-dotconfig is available in FILESDIR.
@@ -30,7 +30,7 @@ preserve=yes
 hostmakedepends="tar xz bc elfutils-devel flex gmp-devel kmod libmpc-devel
  pkg-config openssl-devel perl uboot-mkimage cpio pahole python3 zstd"
 
-_kernver="${version}-danctnix2_${revision}"
+_kernver="${version}-danctnix1_${revision}"
 triggers="kernel-hooks"
 kernel_hooks_version="${_kernver}"
 
@@ -118,6 +118,7 @@ do_build() {
 		riscv64*) _args="Image modules dtbs"; arch=riscv;;
 	esac
 	export LDFLAGS=
+	export KCFLAGS="-ffile-prefix-map=$wrksrc=."
 	make ARCH=$arch ${_cross} ${makejobs} prepare
 	make ARCH=$arch ${_cross} ${makejobs} ${_args}
 }
@@ -138,7 +139,7 @@ do_install() {
 	# Run depmod after compressing modules - makes depmod.sh a noop
 	sed -i '2iexit 0' scripts/depmod.sh
 	vmkdir usr/lib
-	ln -s usr/lib/ ${DESTDIR}
+	ln -sf usr/lib/ ${DESTDIR}
 
 	# Install kernel, firmware and modules
 	make ${makejobs} ARCH=${subarch:-$arch} INSTALL_MOD_PATH=${DESTDIR} ${_cross} modules_install
@@ -204,7 +205,7 @@ do_install() {
 	rm -rf ${DESTDIR}/usr/lib/firmware
 
 	for i in acpi asm-generic clocksource config crypto drm generated linux vdso \
-		math-emu media net pcmcia scsi sound trace uapi video xen dt-bindings; do
+		math-emu media net pcmcia scsi sound trace uapi video xen dt-bindings hyperv keys; do
 		if [ -d include/$i ]; then
 			cp -a include/$i ${hdrdest}/include
 		fi
@@ -233,6 +234,7 @@ do_install() {
 	cp -a security/selinux/include ${hdrdest}/security/selinux
 	mkdir -p ${hdrdest}/tools/include
 	cp -a tools/include/tools ${hdrdest}/tools/include
+	cp -a tools/include/uapi ${hdrdest}/tools/include
 	if [ -d "arch/${arch}/tools" ]; then
 		cp -a "arch/${arch}/tools" "${hdrdest}/arch/${arch}"
 	fi
@@ -329,18 +331,21 @@ do_install() {
 	rm -f ${DESTDIR}/lib
 }
 
-linux6.12-headers_package() {
+linux-pinetab2-headers_package() {
 	preserve=yes
 	nostrip=yes
 	noshlibprovides=yes
 	short_desc+=" - source headers for 3rd party modules"
+	if [ "$CROSS_BUILD" ]; then
+		depends="openssl-devel" # for building sign-file
+	fi
 	pkg_install() {
 		vmove usr/src
 		vmove usr/lib/modules/${_kernver}/build
 	}
 }
 
-linux6.12-dbg_package() {
+linux-pinetab2-dbg_package() {
 	preserve=yes
 	nostrip=yes
 	noverifyrdeps=yes
