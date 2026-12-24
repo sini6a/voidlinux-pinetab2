@@ -95,6 +95,12 @@ sudo xbps-install mesa-panfrost-dri
 
 ---
 
+## Contributors 
+```
+@sini6a
+@CMoH
+```
+
 ## Contribution
 
 Contributions are welcome! Open a pull request (PR) if you have improvements or fixes to share.
