@@ -42,7 +42,7 @@ sudo xbps-install --repository=$(pwd) uboot-pinetab2
 
 XBPS source files for building the Linux kernel for PineTab2. The build process applies all necessary patches to allow the system to boot correctly.
 
-- **Current release:** `6.12.13`
+- **Current release:** `7.3.9`
 
 The compiled `.xbps` file is available in the [Releases](https://github.com/yourusername/yourrepo/releases) section.
 
